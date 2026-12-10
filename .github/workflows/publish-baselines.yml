@@ -1,0 +1,102 @@
+name: Publish baseline checkpoints
+on:
+  push:
+    branches: [codex/baselines-release]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble archive and publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import glob
+          import hashlib
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          repo = "return-sleep/object-centric-visual-dynamics"
+          tag = "v1.0.0-baselines"
+          name = "ocvd-baselines-v1.zip"
+          digest = "5a1aa21abf3e659722e608dcdfb6a63afd3f470bd0154767602235c7e760918a"
+          target = "533f2164125bf4bf3731f567743a5c48312c8c05"
+          parts = sorted(glob.glob("release-assets/ocvd-baselines-v1.part*"))
+          if not parts:
+              raise SystemExit("no archive parts found")
+          assembled = "/tmp/ocvd-baselines-v1.zip"
+          hasher = hashlib.sha256()
+          with open(assembled, "wb") as output:
+              for path in parts:
+                  with open(path, "rb") as handle:
+                      while True:
+                          block = handle.read(1024 * 1024)
+                          if not block:
+                              break
+                          hasher.update(block)
+                          output.write(block)
+          got = hasher.hexdigest()
+          if got != digest:
+              raise SystemExit("archive SHA-256 mismatch: %s" % got)
+          with open(assembled, "rb") as handle:
+              archive = handle.read()
+
+          base = "https://api.github.com/repos/" + repo
+
+          def api(url, data=None, content_type="application/json"):
+              headers = {
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": content_type,
+                  "X-GitHub-Api-Version": "2022-11-28",
+              }
+              request = urllib.request.Request(url, data=data, headers=headers)
+              try:
+                  return json.load(urllib.request.urlopen(request, timeout=600))
+              except urllib.error.HTTPError as error:
+                  print("HTTP", error.code, error.read().decode())
+                  raise
+
+          try:
+              release = api(base + "/releases/tags/" + tag)
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              body = (
+                  "Inference weights for the seven comparison baselines on ballsCF and blocktowerCF. "
+                  "Extract the archive into the repository root, then follow baselines/README.md.\n\n"
+                  "Archive SHA-256: `" + digest + "`."
+              )
+              release = api(
+                  base + "/releases",
+                  json.dumps({
+                      "tag_name": tag,
+                      "target_commitish": target,
+                      "name": "Comparison baseline checkpoints",
+                      "body": body,
+                      "draft": False,
+                      "prerelease": False,
+                  }).encode(),
+              )
+          existing = [item for item in release["assets"] if item["name"] == name]
+          if existing:
+              if existing[0].get("digest") != "sha256:" + digest:
+                  raise SystemExit("existing asset differs; refusing to overwrite")
+              asset = existing[0]
+          else:
+              url = release["upload_url"].split("{")[0] + "?name=" + name
+              asset = api(url, archive, "application/zip")
+          if asset["size"] != len(archive):
+              raise SystemExit("uploaded size mismatch")
+          if asset.get("digest") != "sha256:" + digest:
+              raise SystemExit("uploaded digest mismatch")
+          print(release["html_url"])
+          print(asset["browser_download_url"])
+          print("Verified archive SHA-256:", digest)
+          PY
