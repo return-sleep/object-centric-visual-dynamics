@@ -1,0 +1,4 @@
+dataset: blocktowerCF
+observed_steps: 1
+predicted_steps: 50
+background: plane_{i}.png

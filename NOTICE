@@ -17,3 +17,8 @@ docs/DATASETS.md.
 Some architectural ideas and loader conventions originate from the cited
 research projects. This notice does not relicense third-party datasets,
 pretrained models, or code.
+
+baselines/ vendors inference code for ConvLSTM, PredRNN, PhyDNet, SimVP,
+Struct-VRNN, V-CDN, and Grid-keypoint so the published comparison can be
+rerun. Those implementations are included for evaluation only and remain
+under their original licenses and citations.

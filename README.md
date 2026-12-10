@@ -16,6 +16,7 @@ Training consists of two stages: learning to represent objects and reconstruct i
 - [Dataset preparation](#datasets)
 - [Training](#training)
 - [Evaluation and checkpoints](#evaluation)
+- [Comparison baselines](#baselines)
 - [Repository layout](#layout)
 - [License](#license)
 
@@ -98,6 +99,20 @@ For Balls and Blocktower, evaluation saves `metric_table.csv` and `log.json` bes
 
 OBJ3D uses a separate fixed-ensemble inference command; see [OBJ3D inference and evaluation](docs/OBJ3D.md).
 
+<a id="baselines"></a>
+
+## 📊 Comparison baselines
+
+ConvLSTM, PredRNN, PhyDNet, SimVP, Struct-VRNN, V-CDN, and Grid-keypoint can be evaluated on the same Balls and Blocktower test videos. That protocol predicts 50 frames and is separate from the 25-frame evaluation above.
+
+After registering a dataset, download the [baseline weights](https://github.com/return-sleep/object-centric-visual-dynamics/releases/tag/v1.0.0-baselines) and run:
+
+```bash
+python baselines/eval.py --dataset ballsCF --model phydnet
+```
+
+Commands, background rules, and reference scores are in the [baseline guide](baselines/README.md).
+
 <a id="layout"></a>
 
 ## 🗂️ Repository layout
@@ -108,6 +123,7 @@ tools/                   Dataset registration and workflow entry points
 src/                     Perception and dynamics modules
 Dataloader/              Dataset loaders
 checkpoints/             Checkpoint placement instructions
+baselines/               Comparison-model inference and reference metrics
 docs/                    Dataset and experiment documentation
 ```
 
