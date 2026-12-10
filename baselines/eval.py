@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 import data  # noqa: E402
 import inference  # noqa: E402
 import metrics  # noqa: E402
+from paths import resolve_predicted_steps  # noqa: E402
 
 
 MODELS = ["phydnet", "convlstm", "simvp", "predrnn", "vcdn", "struct", "grid"]
@@ -49,6 +50,9 @@ def parse_args():
     parser.add_argument("--data-root", default="",
                         help="directory that contains <id>/ab/rgb.mp4")
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--predicted-steps", type=int, choices=(25, 50),
+                        default=None,
+                        help="future frames to predict, 25 or 50")
     parser.add_argument("--limit", type=int, default=0,
                         help="evaluate only the first N test videos")
     parser.add_argument("--out", default="", help="directory for metric csvs")
@@ -201,7 +205,7 @@ def run_model(name, dataset, data_root, observed, predicted, device, limit, out_
         frame_df = score_sequence(
             gt, pred, dataset, backgrounds, loss_fn, False, ssim_api)
 
-    out = Path(out_dir) / dataset / name
+    out = Path(out_dir) / dataset / name / ("pred%d" % predicted)
     out.mkdir(parents=True, exist_ok=True)
     csv_path = out / "metric_result.csv"
     frame_df.to_csv(csv_path, index=False)
@@ -229,11 +233,17 @@ def main():
     unknown = [name for name in names if name not in MODELS]
     if unknown:
         raise SystemExit("unknown model %s" % unknown)
+    try:
+        predicted = resolve_predicted_steps(
+            args.predicted_steps, int(cfg["predicted_steps"]))
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+    print("predicting %d frames" % predicted)
     out = args.out or str(ROOT / "runs")
     for name in names:
         run_model(
             name, args.dataset, data_root,
-            int(cfg["observed_steps"]), int(cfg["predicted_steps"]),
+            int(cfg["observed_steps"]), predicted,
             args.device, args.limit, out,
         )
 

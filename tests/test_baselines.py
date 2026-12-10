@@ -58,6 +58,20 @@ class BaselinePathTest(unittest.TestCase):
             self.assertNotIn("/remote-home", text)
             self.assertIn("observed_steps: %d" % steps[0], text)
             self.assertIn("predicted_steps: %d" % steps[1], text)
+
+    def test_predicted_steps_follow_the_input(self):
+        paths = load_paths()
+        self.assertEqual(paths.resolve_predicted_steps(25, 50), 25)
+        self.assertEqual(paths.resolve_predicted_steps(50, 50), 50)
+        self.assertEqual(paths.resolve_predicted_steps(None, 50), 50)
+        self.assertEqual(
+            [name for name, _ in paths.metric_windows(25)], ["0-25"])
+        self.assertEqual(
+            [name for name, _ in paths.metric_windows(50)], ["0-25", "25-50"])
+        with self.assertRaises(ValueError):
+            paths.resolve_predicted_steps(10, 50)
+        with self.assertRaises(ValueError):
+            paths.metric_windows(10)
         with open(os.path.join(BASELINES, "run.sh")) as handle:
             script = handle.read()
         self.assertNotIn("LD_LIBRARY_PATH", script)

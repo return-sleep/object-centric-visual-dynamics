@@ -103,12 +103,13 @@ OBJ3D uses a separate fixed-ensemble inference command; see [OBJ3D inference and
 
 ## 📊 Comparison baselines
 
-ConvLSTM, PredRNN, PhyDNet, SimVP, Struct-VRNN, V-CDN, and Grid-keypoint can be evaluated on the same Balls and Blocktower test videos. That protocol predicts 50 frames and is separate from the 25-frame evaluation above.
+ConvLSTM, PredRNN, PhyDNet, SimVP, Struct-VRNN, V-CDN, and Grid-keypoint can be evaluated on the same Balls and Blocktower test videos. `--predicted-steps` selects a 25-frame or 50-frame rollout.
 
 After registering a dataset, download the [baseline weights](https://github.com/return-sleep/object-centric-visual-dynamics/releases/tag/v1.0.0-baselines) and run:
 
 ```bash
-python baselines/eval.py --dataset ballsCF --model phydnet
+python baselines/eval.py --dataset ballsCF --model phydnet --predicted-steps 25
+python baselines/eval.py --dataset ballsCF --model phydnet --predicted-steps 50
 ```
 
 Commands, background rules, and reference scores are in the [baseline guide](baselines/README.md).

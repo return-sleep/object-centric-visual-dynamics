@@ -8,7 +8,7 @@ The two families are not interchangeable. The mask is never taken from the other
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from paths import BACKGROUND_DIR, background_names
+from paths import BACKGROUND_DIR, background_names, metric_windows
 import numpy as np
 import pandas as pd
 import skimage.morphology
@@ -111,7 +111,7 @@ def rows_from_frames(records):
 
 def summarize(frame_df):
     out = {}
-    for name, sl in (("0-25", slice(0, 25)), ("25-50", slice(25, 50))):
+    for name, sl in metric_windows(len(frame_df)):
         part = frame_df.iloc[sl]
         out[name] = {
             "MSE": float(part["MSE"].mean() * 1000),
@@ -125,7 +125,7 @@ def summarize(frame_df):
 def print_summary(title, summary):
     print(title)
     print("window   MSE*1e3   L-PSNR    SSIM     LPIPS*1e2")
-    for name in ("0-25", "25-50"):
+    for name in summary:
         row = summary[name]
         print("%-8s %8.3f  %8.3f  %7.4f  %8.3f" % (
             name, row["MSE"], row["Local_PSNR"], row["SSIM"], row["LPIPS"]))
@@ -136,7 +136,9 @@ def compare_expected(summary, expected_csv):
     ref_sum = summarize(ref)
     print("delta vs %s (this - reference)" % expected_csv)
     print("window   dMSE     dL-PSNR   dSSIM     dLPIPS")
-    for name in ("0-25", "25-50"):
+    for name in summary:
+        if name not in ref_sum:
+            continue
         a, b = summary[name], ref_sum[name]
         print("%-8s %8.3f  %8.3f  %8.4f  %8.3f" % (
             name,

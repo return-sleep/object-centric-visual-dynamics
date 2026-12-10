@@ -6,12 +6,14 @@ Inference for seven video-prediction baselines on ballsCF and blocktowerCF. Regi
 
 | Dataset | Conditioning frames | Predicted frames | Backgrounds |
 |---|---:|---:|---|
-| ballsCF | 3 | 50 | `plane_0_balls.png` … `plane_3_balls.png` (flat floors) |
-| blocktowerCF | 1 | 50 | `plane_0.png` … `plane_3.png` (perspective floors) |
+| ballsCF | 3 | 25 or 50 | `plane_0_balls.png` … `plane_3_balls.png` (flat floors) |
+| blocktowerCF | 1 | 25 or 50 | `plane_0.png` … `plane_3.png` (perspective floors) |
+
+Pass `--predicted-steps 25` or `--predicted-steps 50`. If the flag is omitted, the value in `configs/<dataset>.yaml` is used. That default is 50.
 
 The two background families are not interchangeable. Local-PSNR uses the family for the dataset being scored. MSE, SSIM, and LPIPS are computed on the full frame and do not use the mask.
 
-Reported numbers are the mean of frames 0–25 and of frames 25–50. MSE is multiplied by 10³ and LPIPS by 10².
+A 25-frame run reports the mean of predicted frames 0–25. A 50-frame run also reports frames 25–50. MSE is multiplied by 10³ and LPIPS by 10². The table below is the 50-frame reference. Its 0–25 column is the published score for the first 25 predicted frames.
 
 Struct-VRNN draws 5 latent samples at each step and keeps the one closest to the ground-truth keypoints, then keeps that single trajectory. The random seed is 10. Grid-keypoint draws 5 trajectories with seed 1 and reports the trajectory with the highest mean per-channel PSNR. Both use a test batch of 4.
 
@@ -41,15 +43,16 @@ The archive provides `baselines/weights/<dataset>/<model>.pt` and the perception
 
 ```bash
 python baselines/eval.py --check --dataset ballsCF
-python baselines/eval.py --dataset ballsCF --model phydnet
-bash baselines/run.sh --dataset blocktowerCF --model all
+python baselines/eval.py --dataset ballsCF --model phydnet --predicted-steps 25
+python baselines/eval.py --dataset ballsCF --model phydnet --predicted-steps 50
+bash baselines/run.sh --dataset blocktowerCF --model all --predicted-steps 50
 ```
 
 `--data-root` overrides the path written by `tools/prepare_dataset.py`. It must contain `<id>/ab/rgb.mp4`. Test ids are the 188 lines in `Datasets/CoDy/*_4_samemass_test.txt`.
 
 `--check` prints the background filenames and the foreground fraction of the first test frame. A ballsCF fraction near 0.5 means the wrong floors were loaded.
 
-Outputs go to `baselines/runs/<dataset>/<model>/metric_result.csv`. On the full 188 videos, the script prints the difference against `baselines/expected/` when that CSV exists. ballsCF Grid-keypoint has no reference CSV; the script still writes `metric_result.csv`.
+Outputs go to `baselines/runs/<dataset>/<model>/pred<N>/metric_result.csv`, where `N` is 25 or 50. On the full 188 videos, the script prints the difference against `baselines/expected/` for the windows that were predicted. A 25-frame run is compared only on frames 0–25. ballsCF Grid-keypoint has no reference CSV; the script still writes `metric_result.csv`.
 
 ## Reference scores
 

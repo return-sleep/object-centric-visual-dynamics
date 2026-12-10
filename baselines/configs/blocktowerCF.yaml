@@ -1,4 +1,5 @@
 dataset: blocktowerCF
 observed_steps: 1
+# Default future length. Override with --predicted-steps 25 or 50.
 predicted_steps: 50
 background: plane_{i}.png
